@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>斐波那契智能体 · 会自己写代码进化的智能助手</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #161622;
+      --bg-elevated: #20202e;
+      --bg-card: #262637;
+      --bg-muted: #323246;
+      --fg: #e4e4ef;
+      --fg-muted: #9898b0;
+      --border: #38384f;
+      --accent: #8fa8ff;
+      --accent-soft: rgba(143, 168, 255, 0.14);
+      --pass: #74d99f;
+      --warn: #e5c07b;
+      --fail: #ff7a85;
+      --info: #7bc6ff;
+      --font-mono: "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 13px/1.55 var(--font-sans);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header.topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 30px;
+      height: 30px;
+      background: linear-gradient(135deg, #8fa8ff, #74d99f);
+      color: #161622;
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--fg-muted);
+      font-family: var(--font-sans);
+    }
+    nav.tabs {
+      display: flex;
+      gap: 4px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      background: transparent;
+      color: var(--fg-muted);
+      border: 1px solid transparent;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover {
+      color: var(--fg);
+      background: var(--bg-card);
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--pass);
+      display: inline-block;
+      box-shadow: 0 0 8px var(--pass);
+    }
+    .chip {
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--fg);
+      font-size: 11px;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .view-panel {
+      display: none;
+      flex: 1;
+    }
+    .view-panel.active {
+      display: flex;
+      flex-direction: column;
+    }
+    /* 工作台三栏布局 */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr 360px;
+      flex: 1;
+      min-height: calc(100vh - 61px);
+    }
+    @media (max-width: 1280px) {
+      .workspace-grid {
+        grid-template-columns: 300px 1fr;
+      }
+      .right-col {
+        grid-column: 1 / -1;
+        border-top: 1px solid var(--border);
+      }
+    }
+    .left-col, .center-col, .right-col {
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .left-col {
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      gap: 16px;
+    }
+    .center-col {
+      background: var(--bg);
+      padding: 20px;
+      gap: 16px;
+    }
+    .right-col {
+      background: var(--bg-elevated);
+      border-left: 1px solid var(--border);
+      padding: 16px;
+      gap: 16px;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--fg-muted);
+      margin: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .composer-box {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .composer-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    textarea#task-input {
+      width: 100%;
+      min-height: 76px;
+      padding: 10px 12px;
+      background: var(--bg-elevated);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      font: inherit;
+      resize: vertical;
+      outline: none;
+    }
+    textarea#task-input:focus {
+      border-color: var(--accent);
+    }
+    select, input[type="text"] {
+      height: 34px;
+      padding: 0 10px;
+      background: var(--bg-elevated);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      font: inherit;
+      outline: none;
+    }
+    .btn {
+      height: 34px;
+      padding: 0 16px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #12121c;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost {
+      background: var(--bg-elevated);
+      color: var(--fg);
+      border-color: var(--border);
+      font-weight: 500;
+    }
+    .btn-ghost:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .template-card {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .template-card:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .template-card .t-title {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 12.5px;
+    }
+    .template-card .t-desc {
+      font-size: 11.5px;
+      color: var(--fg-muted);
+      font-family: var(--font-sans);
+    }
+    .session-item {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .session-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 1px 7px;
+      border: 1px solid currentColor;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      background: currentColor;
+    }
+    .status-completed, .ok { color: var(--pass); }
+    .status-running, .status-pending, .run-live { color: var(--info); }
+    .status-waiting_input, .warn { color: var(--warn); }
+    .status-error, .bad { color: var(--fail); }
+
+    /* 步骤卡片 */
+    .cells-container {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .cell-card {
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+    }
+    .cell-card.cell-error {
+      border-color: rgba(255, 122, 133, 0.6);
+    }
+    .cell-header {
+      padding: 10px 16px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cell-num {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .cell-summary {
+      flex: 1;
+      font-weight: 600;
+      color: var(--fg);
+    }
+    .cell-body {
+      padding: 0;
+    }
+    .code-block {
+      margin: 0;
+      padding: 12px 16px;
+      background: #14141f;
+      color: #d6d6dd;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-family: var(--font-mono);
+    }
+    .output-block {
+      margin: 0;
+      padding: 12px 16px;
+      background: #1b1b29;
+      color: #a4cea2;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 12.5px;
+      font-family: var(--font-mono);
+    }
+    .error-block {
+      margin: 0;
+      padding: 12px 16px;
+      background: rgba(255, 122, 133, 0.08);
+      color: var(--fail);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 12px;
+      border-top: 1px solid rgba(255, 122, 133, 0.3);
+      font-family: var(--font-mono);
+    }
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .kv-item {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .kv-key {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .kv-type {
+      color: var(--warn);
+      font-size: 11px;
+      margin-left: 6px;
+    }
+    .kv-val {
+      color: var(--fg-muted);
+      margin-top: 3px;
+      word-break: break-all;
+    }
+    .spinner {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--info);
+      border-right-color: transparent;
+      border-radius: 50%;
+      display: inline-block;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 历史记录表格 */
+    .panel-container {
+      padding: 24px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .panel {
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      overflow-x: auto;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    thead th {
+      background: var(--bg-card);
+      color: var(--fg-muted);
+      font-weight: 600;
+    }
+    tbody tr:hover {
+      background: var(--bg-card);
+      cursor: pointer;
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .arch-card {
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .arch-card h3 {
+      margin: 0;
+      color: var(--accent);
+      font-size: 15px;
+    }
+    .arch-card p {
+      margin: 0;
+      color: var(--fg-muted);
+      font-family: var(--font-sans);
+      font-size: 13px;
+    }
+    .input-prompt-banner {
+      display: none;
+      border: 1px solid var(--warn);
+      background: rgba(229, 192, 123, 0.12);
+      padding: 12px 16px;
+      align-items: center;
+      gap: 10px;
+    }
+    .input-prompt-banner.visible {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">Φ</div>
+      <div>
+        <div class="brand-title">斐波那契智能体 · 会自己写代码进化的智能助手</div>
+        <div class="brand-sub">边干活边给自己写代码、遇到报错能自己修好的聪明助手</div>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="workspace" id="tab-btn-workspace">1. 在线干活工作台</button>
+      <button class="tab-btn" data-tab="logs" id="tab-btn-logs">2. 历史干活记录</button>
+      <button class="tab-btn" data-tab="arch" id="tab-btn-arch">3. 它是怎么工作的</button>
+    </nav>
+    <div class="status-pill">
+      <span><span class="dot"></span> 系统正常运行中</span>
+      <span class="chip" id="hdr-model">当前大脑：加载中...</span>
+      <span class="chip" id="hdr-py">运行环境：三点一二版</span>
+      <span class="chip" id="hdr-logs-count">历史记录：0 条</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 第一页：在线干活工作台 -->
+    <section class="view-panel active" id="panel-workspace">
+      <div class="workspace-grid">
+        <!-- 左侧栏：模板与最近记录 -->
+        <aside class="left-col">
+          <div>
+            <div class="section-title">
+              <span>现成任务模板（点一下就能直接用）</span>
+            </div>
+            <div id="templates-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <div>
+            <div class="section-title">
+              <span>最近干活记录</span>
+              <button class="btn btn-ghost" style="height:24px;padding:0 8px;font-size:11px;" id="btn-refresh-sessions">刷新</button>
+            </div>
+            <div id="sessions-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </aside>
+
+        <!-- 中间工作台 -->
+        <div class="center-col">
+          <div class="composer-box">
+            <div class="section-title" style="margin:0;">
+              <span>给智能助手派个活（它会一步步自己写代码把事办妥）</span>
+              <span id="live-run-indicator" style="color:var(--pass);">随时待命</span>
+            </div>
+            <textarea id="task-input" placeholder="用大白话写下你想让它干的事（比如：帮我算一下前 15 个黄金分割数列，存成文件并把结果打印出来）..."></textarea>
+            <div class="composer-row">
+              <label style="font-size:12px;color:var(--fg-muted);">思考细致程度：</label>
+              <select id="select-effort">
+                <option value="low">快速模式（简单事，反应快）</option>
+                <option value="medium" selected>标准模式（日常事，又快又稳）</option>
+                <option value="high">深度思考（复杂事，想得最细）</option>
+              </select>
+              <div style="flex:1;"></div>
+              <button class="btn btn-ghost" id="btn-download-ipynb" style="display:none;">下载完整干活过程文件</button>
+              <button class="btn" id="btn-run-task">▶ 开始干活</button>
+            </div>
+          </div>
+
+          <!-- 交互式等待输入横幅 -->
+          <div class="input-prompt-banner" id="input-banner">
+            <span style="color:var(--warn);font-weight:700;" id="input-prompt-label">智能助手需要你补充一句话：</span>
+            <input type="text" id="user-reply-input" style="flex:1;" placeholder="在这里写下你的回复...">
+            <button class="btn" id="btn-send-reply">发送给助手</button>
+          </div>
+
+          <!-- 实时干活步骤 -->
+          <div>
+            <div class="section-title">
+              <span>实时干活步骤（一步步写代码、一步步看结果）</span>
+              <span id="cells-counter">共 0 步</span>
+            </div>
+            <div class="cells-container" id="cells-container">
+              <div class="cell-card" style="padding:32px;text-align:center;color:var(--fg-muted);">
+                在上面输入你想办的事，或者点左边现成的任务模板，马上就能看到智能助手自己写代码、自己运行、一步步把活干完的全过程。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧栏：内存数据与生成文件 -->
+        <aside class="right-col">
+          <div>
+            <div class="section-title">
+              <span>助手脑子里记着的数据</span>
+            </div>
+            <div class="kv-list" id="globals-list">
+              <div class="kv-item" style="color:var(--fg-muted);">开始干活后，这里会实时显示智能助手在内存里记住的各项数据...</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title">
+              <span>干活做出来的文件</span>
+            </div>
+            <div class="kv-list" id="files-list">
+              <div class="kv-item" style="color:var(--fg-muted);">智能助手在干活过程中生成的文件都会放在这儿，点一下就能看内容或下载...</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title">
+              <span>文件效果实时看</span>
+            </div>
+            <div id="artifact-preview-box" style="border:1px solid var(--border);background:var(--bg-card);min-height:220px;padding:8px;">
+              <div style="color:var(--fg-muted);font-size:12px;padding:12px;">点一下上面做出来的文件，就能在这里直接看到网页效果或文件内容。</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 第二页：历史干活记录 -->
+    <section class="view-panel" id="panel-logs">
+      <div class="panel-container">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <h2 style="margin:0;font-size:18px;">历史干活记录本（看看以前每一步是怎么跑的）</h2>
+            <p style="margin:4px 0 0;color:var(--fg-muted);font-family:var(--font-sans);">
+              这里真实记录了智能助手每一次干活的完整过程，点任意一行就能回看它当时每一步写了什么代码、得出了什么结果、花了多少算力。
+            </p>
+          </div>
+          <button class="btn btn-ghost" id="btn-refresh-logs">↻ 刷新历史记录</button>
+        </div>
+
+        <div class="panel">
+          <table id="logs-table">
+            <thead>
+              <tr>
+                <th>记录编号</th>
+                <th>结果状态</th>
+                <th>主要干了什么事</th>
+                <th class="num">一共跑了几步</th>
+                <th class="num">动脑思考次数</th>
+                <th class="num">读入字数消耗</th>
+                <th class="num">写出字数消耗</th>
+                <th class="num">总计字数消耗</th>
+                <th>开始时间</th>
+              </tr>
+            </thead>
+            <tbody id="logs-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="log-detail-container" style="display:none;flex-direction:column;gap:14px;">
+          <div class="section-title">
+            <span id="log-detail-title">干活过程回放</span>
+          </div>
+          <div id="log-detail-cells" class="cells-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第三页：它是怎么工作的 -->
+    <section class="view-panel" id="panel-arch">
+      <div class="panel-container">
+        <div>
+          <h2 style="margin:0;font-size:18px;">这个智能助手为什么这么聪明？（大白话讲透它的工作原理）</h2>
+          <p style="margin:4px 0 0;color:var(--fg-muted);font-family:var(--font-sans);">
+            “以前的智能助手就像提线木偶，只能按死板的固定套路一步步点按钮；现在的斐波那契智能体就像一个真正在电脑前干活的程序员，自己写代码、自己看结果、错了自己改，直到把事办成为止。”
+          </p>
+        </div>
+
+        <div class="arch-grid">
+          <div class="arch-card">
+            <h3>1. 自己写代码决定下一步干啥（不当提线木偶）</h3>
+            <p>普通助手只能按死板套路机械回复。而它每走一步，都是自己现场写一段小代码去执行；遇到需要拿主意的时候，就随时喊自己的大脑商量下一步怎么走，灵活得像真人一样。</p>
+          </div>
+          <div class="arch-card">
+            <h3>2. 干过的事全在脑子里记着（不会聊着聊着就失忆）</h3>
+            <p>它从头到尾都在同一个工作间里干活。前面算出来的数字、存下来的表格、走过的每一步历史，全都原封不动记在脑子里，随时拿出来接着用，绝不会干了后面忘了前面。</p>
+          </div>
+          <div class="arch-card">
+            <h3>3. 遇到报错自己动手修好（不用人盯着救火）</h3>
+            <p>要是哪一步写的代码不小心报错了，它不会直接罢工卡死，而是会自动启动“自我抢修模式”，自己看一眼哪里出了岔子、检查手头已有的数据，换个写法把问题修好继续干完。</p>
+          </div>
+          <div class="arch-card">
+            <h3>4. 能同时喊几个分身一起帮着算（干活速度快）</h3>
+            <p>遇到需要同时分析好几份资料或者回答好几个小问题的时候，它可以一下子派出几个小分身同时去算，算完把结果汇总回来，既省时间又不会把主线任务搞乱。</p>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-title"><span>它还能装进哪些地方干活？（多场景实战案例）</span></div>
+          <div class="arch-grid" id="experiments-grid"></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="panel" style="padding:16px;">
+            <div class="section-title"><span>给智能助手立下的工作规矩（大白话版系统守则）</span></div>
+            <pre class="code-block" id="arch-instructions" style="max-height:420px;"></pre>
+          </div>
+          <div class="panel" style="padding:16px;">
+            <div class="section-title"><span>实战演示：智能助手自己写代码陪人下五子棋</span></div>
+            <div id="gomoku-cells" style="max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentSessionId = null;
+    let activeEventSource = null;
+    let pollTimer = null;
+
+    // 顶部标签页切换
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("panel-" + tab).classList.add("active");
+        if (tab === "logs") loadLogsList();
+        if (tab === "arch") loadArchitecture();
+      });
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function formatModelZh(model) {
+      const m = String(model || "").toLowerCase();
+      if (m.includes("gemini-4") || m.includes("gemini")) return "双子座四号大模型";
+      if (m.includes("claude")) return "克劳德智能大模型";
+      if (m.includes("gpt")) return "通用智能大模型";
+      return "核心智能大模型";
+    }
+
+    function formatStatusZh(status) {
+      const map = {
+        completed: "已完成",
+        running: "正在干活",
+        pending: "排队准备中",
+        waiting_input: "等你回话",
+        error: "出错了"
+      };
+      return map[status] || "已完成";
+    }
+
+    function formatTypeZh(typeName) {
+      const map = {
+        list: "列表数据",
+        dict: "字典数据",
+        str: "文字内容",
+        int: "整数",
+        float: "小数",
+        bool: "是否标志",
+        tuple: "组合数据",
+        set: "集合数据",
+        DataFrame: "数据表格",
+        ndarray: "数值矩阵",
+        function: "辅助工具函数",
+        module: "功能模块"
+      };
+      return map[typeName] || "内存数据";
+    }
+
+    function formatTimeZh(isoStr) {
+      if (!isoStr) return "刚刚";
+      const s = String(isoStr).replace("T", " ").slice(0, 19);
+      return s;
+    }
+
+    function formatLogNameZh(filename) {
+      const clean = String(filename || "").replace(/\.jsonl$/i, "");
+      const parts = clean.split("-");
+      if (parts.length >= 3) {
+        const d = parts[0];
+        const t = parts[1];
+        const shortId = parts[2].slice(0, 6);
+        if (d.length === 8 && t.length === 6) {
+          return `${d.slice(4, 6)}月${d.slice(6, 8)}日 ${t.slice(0, 2)}:${t.slice(2, 4)}:${t.slice(4, 6)} (#${shortId})`;
+        }
+      }
+      return clean.slice(0, 16);
+    }
+
+    function translateSummaryToZh(summary) {
+      const s = String(summary || "").trim();
+      if (!s) return "执行当前步骤代码";
+      const exact = {
+        "Run the bootstrap cell.": "第 1 步：接收任务并启动智能助手",
+        "Run bootstrap cell": "第 1 步：接收任务并启动智能助手",
+        "Repair the failed cell.": "自动排错恢复：检查刚才报错的原因并重新编写修复代码",
+        "Repair the failed cell": "自动排错恢复：检查刚才报错的原因并重新编写修复代码"
+      };
+      if (exact[s]) return exact[s];
+      if (!/[A-Za-z]{3,}/.test(s)) return s;
+      const lower = s.toLowerCase();
+      if (lower.includes("bootstrap")) return "第 1 步：接收任务并启动智能助手";
+      if (lower.includes("repair")) return "自动排错恢复：检查错误原因并修好代码";
+      if (lower.includes("fibonacci_spiral_app") || lower.includes("spiral")) return "编写并验证黄金螺旋互动动画网页";
+      if (lower.includes("fib_quant_report") || lower.includes("retracement")) return "计算黄金分割支撑位并生成股票分析网页报告";
+      if (lower.includes("golden_card") || lower.includes("fibonacci")) return "计算黄金分割数列与近似比值，生成结果卡片并收工";
+      if (lower.includes("verify") || lower.includes("confirm")) return "检查核对干活结果，确认无误后完成收工";
+      const stripped = s.replace(/[A-Za-z_().]+/g, "").trim();
+      return stripped.length >= 4 ? stripped : "智能助手自动编写代码并执行当前步骤";
+    }
+
+    async function loadHealth() {
+      try {
+        const r = await fetch("/api/health");
+        const d = await r.json();
+        document.getElementById("hdr-model").textContent = "当前大脑：" + formatModelZh(d.model);
+        document.getElementById("hdr-py").textContent = "运行环境：" + (d.python_version || "3.12");
+        document.getElementById("hdr-logs-count").textContent = "历史记录：" + (d.logs_count ?? 0) + " 条";
+      } catch (e) {
+        console.error("状态检查失败:", e);
+      }
+    }
+
+    async function loadTemplates() {
+      try {
+        const r = await fetch("/api/templates");
+        const d = await r.json();
+        const box = document.getElementById("templates-list");
+        box.innerHTML = "";
+        (d.templates || []).forEach(t => {
+          const card = document.createElement("div");
+          card.className = "template-card";
+          card.innerHTML = `
+            <div class="t-title">${escapeHtml(t.title)}</div>
+            <div class="t-desc">${escapeHtml(t.description)}</div>
+          `;
+          card.addEventListener("click", () => {
+            document.getElementById("task-input").value = t.task;
+          });
+          box.appendChild(card);
+        });
+      } catch (e) {
+        console.error("加载模板失败:", e);
+      }
+    }
+
+    async function loadSessionsList() {
+      try {
+        const r = await fetch("/api/sessions");
+        const d = await r.json();
+        const box = document.getElementById("sessions-list");
+        box.innerHTML = "";
+        const sessions = d.sessions || [];
+        if (sessions.length === 0) {
+          box.innerHTML = `<div style="color:var(--fg-muted);font-size:12px;">还没有干活记录，请在中间输入任务或者点上面的模板开始吧。</div>`;
+          return;
+        }
+        sessions.forEach(s => {
+          const item = document.createElement("div");
+          item.className = "session-item" + (s.session_id === currentSessionId ? " active" : "");
+          const timePart = (s.created_at || "").slice(11, 19) || "刚刚";
+          item.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="color:var(--fg);font-size:12px;">任务单 #${escapeHtml(s.session_id.slice(0, 8))}</strong>
+              <span class="badge status-${escapeHtml(s.status)}">${escapeHtml(formatStatusZh(s.status))}</span>
+            </div>
+            <div style="font-size:12px;color:var(--fg-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              ${escapeHtml(translateSummaryToZh(s.title))}
+            </div>
+            <div style="font-size:11px;color:var(--fg-muted);">
+              共跑了 ${s.cell_count} 步 · 启动于 ${escapeHtml(timePart)}
+            </div>
+          `;
+          item.addEventListener("click", () => selectSession(s.session_id));
+          box.appendChild(item);
+        });
+      } catch (e) {
+        console.error("加载会话列表失败:", e);
+      }
+    }
+
+    function renderSessionDetails(session) {
+      const indicator = document.getElementById("live-run-indicator");
+      if (session.status === "running" || session.status === "pending") {
+        indicator.innerHTML = `<span class="spinner"></span> 正在一步步写代码干活中...`;
+        indicator.style.color = "var(--info)";
+      } else if (session.status === "waiting_input") {
+        indicator.textContent = "正在等你补充信息...";
+        indicator.style.color = "var(--warn)";
+      } else if (session.status === "completed") {
+        indicator.textContent = "✓ 任务已全部完成";
+        indicator.style.color = "var(--pass)";
+      } else {
+        indicator.textContent = "✕ 执行遇到问题：" + translateSummaryToZh(session.error || "请稍后重试");
+        indicator.style.color = "var(--fail)";
+      }
+
+      const nbBtn = document.getElementById("btn-download-ipynb");
+      nbBtn.style.display = "inline-flex";
+      nbBtn.onclick = () => {
+        window.open(`/api/sessions/${session.session_id}/notebook`, "_blank");
+      };
+
+      const banner = document.getElementById("input-banner");
+      if (session.status === "waiting_input") {
+        banner.classList.add("visible");
+        document.getElementById("input-prompt-label").textContent = translateSummaryToZh(session.waiting_prompt) || "智能助手需要你补充一句话：";
+      } else {
+        banner.classList.remove("visible");
+      }
+
+      const cells = session.cells || [];
+      document.getElementById("cells-counter").textContent = `共 ${cells.length} 步`;
+      const container = document.getElementById("cells-container");
+      container.innerHTML = "";
+      cells.forEach(c => {
+        const card = document.createElement("div");
+        card.className = "cell-card" + (c.error ? " cell-error" : "");
+        card.id = `cell-card-${c.cell_index}`;
+        const badgeCls = c.status === "completed" ? "ok" : (c.status === "error" ? "bad" : "run-live");
+        const statusLabel = `${formatStatusZh(c.status)}${c.quit ? " · 干完收工" : ""}`;
+        card.innerHTML = `
+          <div class="cell-header">
+            <span class="cell-num">第 ${c.cell_index + 1} 步</span>
+            <span class="cell-summary">${escapeHtml(translateSummaryToZh(c.summary))}</span>
+            <span class="badge ${badgeCls}">${escapeHtml(statusLabel)}</span>
+          </div>
+          <div class="cell-body">
+            <pre class="code-block"><code>${escapeHtml(c.code || "")}</code></pre>
+            ${c.output ? `<pre class="output-block">${escapeHtml(c.output)}</pre>` : ""}
+            ${c.error ? `<pre class="error-block">${escapeHtml(c.error)}</pre>` : ""}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      // 渲染内存变量
+      const globalsBox = document.getElementById("globals-list");
+      const globs = session.globals || {};
+      const gKeys = Object.keys(globs);
+      if (gKeys.length === 0) {
+        globalsBox.innerHTML = `<div class="kv-item" style="color:var(--fg-muted);">当前还没有记下额外的数据</div>`;
+      } else {
+        globalsBox.innerHTML = "";
+        gKeys.forEach(k => {
+          const item = document.createElement("div");
+          item.className = "kv-item";
+          item.innerHTML = `
+            <div><span class="kv-key">${escapeHtml(k)}</span><span class="kv-type">${escapeHtml(formatTypeZh(globs[k].type))}</span></div>
+            <div class="kv-val">${escapeHtml(globs[k].value)}</div>
+          `;
+          globalsBox.appendChild(item);
+        });
+      }
+
+      // 渲染工作区生成文件
+      const filesBox = document.getElementById("files-list");
+      const files = session.files || [];
+      if (files.length === 0) {
+        filesBox.innerHTML = `<div class="kv-item" style="color:var(--fg-muted);">这次干活还没有生成新文件</div>`;
+      } else {
+        filesBox.innerHTML = "";
+        files.forEach(f => {
+          const item = document.createElement("div");
+          item.className = "kv-item";
+          item.style.cursor = "pointer";
+          item.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="kv-key">📄 ${escapeHtml(f.name)}</span>
+              <span style="font-size:11px;color:var(--fg-muted);">大小：${f.size} 字节</span>
+            </div>
+          `;
+          item.addEventListener("click", () => previewWorkspaceFile(f));
+          filesBox.appendChild(item);
+        });
+        previewWorkspaceFile(files[0]);
+      }
+    }
+
+    async function previewWorkspaceFile(fileObj) {
+      const box = document.getElementById("artifact-preview-box");
+      if (fileObj.name.endsWith(".html")) {
+        box.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="color:var(--accent);">${escapeHtml(fileObj.name)}</strong>
+            <a href="${fileObj.url}" target="_blank" style="color:var(--pass);font-size:12px;">新窗口打开 ↗</a>
+          </div>
+          <iframe src="${fileObj.url}" style="width:100%;height:280px;border:1px solid var(--border);background:#fff;"></iframe>
+        `;
+      } else {
+        try {
+          const r = await fetch(fileObj.url);
+          const txt = await r.text();
+          box.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="color:var(--accent);">${escapeHtml(fileObj.name)}</strong>
+              <a href="${fileObj.url}" target="_blank" style="color:var(--pass);font-size:12px;">下载原文件 ↗</a>
+            </div>
+            <pre class="code-block" style="max-height:260px;">${escapeHtml(txt.slice(0, 4000))}</pre>
+          `;
+        } catch (e) {
+          box.textContent = "加载文件预览失败";
+        }
+      }
+    }
+
+    async function fetchAndRenderSession(sessionId) {
+      try {
+        const r = await fetch(`/api/sessions/${sessionId}`);
+        if (!r.ok) return;
+        const s = await r.json();
+        renderSessionDetails(s);
+        loadSessionsList();
+        loadHealth();
+        if (s.status === "completed" || s.status === "error") {
+          if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+          }
+          document.getElementById("btn-run-task").disabled = false;
+        }
+      } catch (e) {
+        console.error("获取会话详情失败:", e);
+      }
+    }
+
+    function selectSession(sessionId) {
+      currentSessionId = sessionId;
+      if (activeEventSource) {
+        activeEventSource.close();
+        activeEventSource = null;
+      }
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      fetchAndRenderSession(sessionId);
+      pollTimer = setInterval(() => fetchAndRenderSession(sessionId), 1500);
+    }
+
+    document.getElementById("btn-run-task").addEventListener("click", async () => {
+      const task = document.getElementById("task-input").value.trim();
+      if (!task) return;
+      const effort = document.getElementById("select-effort").value;
+      const runBtn = document.getElementById("btn-run-task");
+      runBtn.disabled = true;
+      try {
+        const r = await fetch("/api/runs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            task: task,
+            reasoning_effort: effort,
+            lowest_reasoning_effort: effort === "low" ? "low" : "medium",
+            mode: "autonomous"
+          })
+        });
+        const data = await r.json();
+        if (data.session_id) {
+          selectSession(data.session_id);
+        } else {
+          runBtn.disabled = false;
+        }
+      } catch (e) {
+        console.error("启动任务失败:", e);
+        runBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-send-reply").addEventListener("click", async () => {
+      if (!currentSessionId) return;
+      const inp = document.getElementById("user-reply-input");
+      const text = inp.value;
+      inp.value = "";
+      await fetch(`/api/sessions/${currentSessionId}/input`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+      fetchAndRenderSession(currentSessionId);
+    });
+
+    document.getElementById("btn-refresh-sessions").addEventListener("click", loadSessionsList);
+    document.getElementById("btn-refresh-logs").addEventListener("click", loadLogsList);
+
+    async function loadLogsList() {
+      try {
+        const r = await fetch("/api/logs");
+        const d = await r.json();
+        const tbody = document.getElementById("logs-tbody");
+        tbody.innerHTML = "";
+        const logs = d.logs || [];
+        logs.forEach(item => {
+          const tr = document.createElement("tr");
+          const badgeCls = item.status === "completed" ? "ok" : "bad";
+          tr.innerHTML = `
+            <td><code>记录 ${escapeHtml(formatLogNameZh(item.filename))}</code></td>
+            <td><span class="badge ${badgeCls}">${escapeHtml(formatStatusZh(item.status))}</span></td>
+            <td>${escapeHtml(translateSummaryToZh(item.headline))}</td>
+            <td class="num">${item.cells_count} 步</td>
+            <td class="num">${item.model_responses} 次</td>
+            <td class="num">${item.input_tokens}</td>
+            <td class="num">${item.output_tokens}</td>
+            <td class="num"><strong>${item.total_tokens}</strong></td>
+            <td style="color:var(--fg-muted);">${escapeHtml(formatTimeZh(item.started_at))}</td>
+          `;
+          tr.addEventListener("click", () => loadLogDetail(item.filename));
+          tbody.appendChild(tr);
+        });
+        if (logs.length > 0 && document.getElementById("log-detail-container").style.display === "none") {
+          loadLogDetail(logs[0].filename);
+        }
+      } catch (e) {
+        console.error("加载历史记录失败:", e);
+      }
+    }
+
+    async function loadLogDetail(filename) {
+      try {
+        const r = await fetch(`/api/logs/${encodeURIComponent(filename)}`);
+        const d = await r.json();
+        const box = document.getElementById("log-detail-container");
+        box.style.display = "flex";
+        document.getElementById("log-detail-title").textContent = `干活过程回放：记录 ${formatLogNameZh(d.filename)}（总计消耗字数：${d.total_tokens}）`;
+        const cellsBox = document.getElementById("log-detail-cells");
+        cellsBox.innerHTML = "";
+        (d.cells || []).forEach(c => {
+          const card = document.createElement("div");
+          card.className = "cell-card";
+          const callsInfo = (c.model_calls || []).map(mc =>
+            `动脑思考（读入 ${mc.input_tokens} 字，写出 ${mc.output_tokens} 字）`
+          ).join(" ｜ ");
+          card.innerHTML = `
+            <div class="cell-header">
+              <span class="cell-num">第 ${c.cell + 1} 步</span>
+              <span class="cell-summary">${escapeHtml(translateSummaryToZh(c.summary))}</span>
+              <span class="chip">${escapeHtml(callsInfo || "直接运行代码")}</span>
+            </div>
+            <div class="cell-body">
+              <pre class="code-block"><code>${escapeHtml(c.code)}</code></pre>
+              ${c.output ? `<pre class="output-block">${escapeHtml(c.output)}</pre>` : ""}
+              ${c.error ? `<pre class="error-block">${escapeHtml(c.error)}</pre>` : ""}
+            </div>
+          `;
+          cellsBox.appendChild(card);
+        });
+      } catch (e) {
+        console.error("加载记录详情失败:", e);
+      }
+    }
+
+    let archLoaded = false;
+    async function loadArchitecture() {
+      if (archLoaded) return;
+      try {
+        const [rArch, rGomoku] = await Promise.all([
+          fetch("/api/architecture"),
+          fetch("/api/demos/gomoku")
+        ]);
+        const arch = await rArch.json();
+        const gomoku = await rGomoku.json();
+        document.getElementById("arch-instructions").textContent = arch.instructions || "";
+
+        const expGrid = document.getElementById("experiments-grid");
+        expGrid.innerHTML = "";
+        (arch.experiments || []).forEach(ex => {
+          const div = document.createElement("div");
+          div.className = "arch-card";
+          div.innerHTML = `
+            <h3>${escapeHtml(ex.name)}</h3>
+            <div><code class="chip">${escapeHtml(ex.path)}</code></div>
+            <p>${escapeHtml(ex.summary)}</p>
+          `;
+          expGrid.appendChild(div);
+        });
+
+        const gBox = document.getElementById("gomoku-cells");
+        gBox.innerHTML = "";
+        (gomoku.cells || []).slice(0, 8).forEach(c => {
+          const div = document.createElement("div");
+          div.className = "cell-card";
+          const stepType = c.cell_type === "markdown" ? "背景说明" : "执行代码";
+          div.innerHTML = `
+            <div class="cell-header">
+              <span class="cell-num">五子棋演示 · 第 ${c.index + 1} 步（${stepType}）</span>
+            </div>
+            <pre class="code-block" style="max-height:140px;">${escapeHtml(c.source)}</pre>
+          `;
+          gBox.appendChild(div);
+        });
+        archLoaded = true;
+      } catch (e) {
+        console.error("加载工作原理失败:", e);
+      }
+    }
+
+    // 页面初始加载
+    loadHealth();
+    loadTemplates();
+    loadSessionsList();
+  </script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>斐波那契黄金分割数列总结卡片</title>
+    <style>
+        body {
+            background-color: #fdf6e3;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .卡片容器 {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            max-width: 760px;
+            width: 100%;
+            padding: 32px;
+            border-top: 8px solid #d4af37;
+        }
+        h1 {
+            color: #b8860b;
+            text-align: center;
+            margin-top: 0;
+            font-size: 26px;
+        }
+        .简介区块 {
+            background-color: #fff9e6;
+            border-left: 5px solid #d4af37;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            color: #444444;
+            line-height: 1.8;
+        }
+        .数列展示 {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333333;
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 12px;
+            background: #f7f2e7;
+            border-radius: 8px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        th, td {
+            border: 1px solid #e6dec3;
+            padding: 12px;
+            text-align: center;
+            color: #333333;
+        }
+        th {
+            background-color: #d4af37;
+            color: #ffffff;
+        }
+        tr:nth-child(even) {
+            background-color: #faf7f0;
+        }
+        .底部总结 {
+            text-align: center;
+            color: #666666;
+            font-size: 14px;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="卡片容器">
+        <h1>✨ 斐波那契黄金分割数列总结卡片 ✨</h1>
+        <div class="简介区块">
+            <strong>什么是斐波那契黄金分割数列？</strong><br>
+            从第 3 个数字开始，每一个数字都等于它前面两个数字加起来的和。越往后算，相邻两个数字相除的比值就越接近神奇的“黄金分割比”（前一项除以后一项约为 <strong>0.618034</strong>，后一项除以前一项约为 <strong>1.618034</strong>）。
+        </div>
+        <div class="数列展示">
+            前 10 个斐波那契数：1 、 1 、 2 、 3 、 5 、 8 、 13 、 21 、 34 、 55
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>组别</th>
+                    <th>相邻两项</th>
+                    <th>前项 ÷ 后项（逼近 0.618）</th>
+                    <th>后项 ÷ 前项（逼近 1.618）</th>
+                </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td>第 1 组</td>
+                <td>1 与 1</td>
+                <td>1 ÷ 1 = 1.000000</td>
+                <td>1 ÷ 1 = 1.000000</td>
+            </tr>
+            <tr>
+                <td>第 2 组</td>
+                <td>1 与 2</td>
+                <td>1 ÷ 2 = 0.500000</td>
+                <td>2 ÷ 1 = 2.000000</td>
+            </tr>
+            <tr>
+                <td>第 3 组</td>
+                <td>2 与 3</td>
+                <td>2 ÷ 3 = 0.666667</td>
+                <td>3 ÷ 2 = 1.500000</td>
+            </tr>
+            <tr>
+                <td>第 4 组</td>
+                <td>3 与 5</td>
+                <td>3 ÷ 5 = 0.600000</td>
+                <td>5 ÷ 3 = 1.666667</td>
+            </tr>
+            <tr>
+                <td>第 5 组</td>
+                <td>5 与 8</td>
+                <td>5 ÷ 8 = 0.625000</td>
+                <td>8 ÷ 5 = 1.600000</td>
+            </tr>
+            <tr>
+                <td>第 6 组</td>
+                <td>8 与 13</td>
+                <td>8 ÷ 13 = 0.615385</td>
+                <td>13 ÷ 8 = 1.625000</td>
+            </tr>
+            <tr>
+                <td>第 7 组</td>
+                <td>13 与 21</td>
+                <td>13 ÷ 21 = 0.619048</td>
+                <td>21 ÷ 13 = 1.615385</td>
+            </tr>
+            <tr>
+                <td>第 8 组</td>
+                <td>21 与 34</td>
+                <td>21 ÷ 34 = 0.617647</td>
+                <td>34 ÷ 21 = 1.619048</td>
+            </tr>
+            <tr>
+                <td>第 9 组</td>
+                <td>34 与 55</td>
+                <td>34 ÷ 55 = 0.618182</td>
+                <td>55 ÷ 34 = 1.617647</td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="底部总结">
+            总结说明：到了第 9 项（34）和第 10 项（55）时，比值已经非常贴近真实的黄金分割比例啦！
+        </div>
+    </div>
+</body>
+</html>

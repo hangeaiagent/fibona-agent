@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Golden Ratio Fibonacci Spiral (Phyllotaxis) Explorer</title>
+  <style>
+    :root {
+      --bg-color: #0d1117;
+      --panel-bg: rgba(22, 27, 34, 0.88);
+      --text-color: #e6edf3;
+      --accent-color: #f0b429;
+      --border-color: #30363d;
+    }
+    body.light-theme {
+      --bg-color: #f6f8fa;
+      --panel-bg: rgba(255, 255, 255, 0.92);
+      --text-color: #1f2328;
+      --accent-color: #0969da;
+      --border-color: #d0d7de;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    #canvas-container {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      display: block;
+    }
+    #controls-panel {
+      width: 340px;
+      background: var(--panel-bg);
+      border-left: 1px solid var(--border-color);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      backdrop-filter: blur(10px);
+      overflow-y: auto;
+      z-index: 10;
+    }
+    h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent-color);
+      margin-bottom: 4px;
+    }
+    p.subtitle {
+      font-size: 0.82rem;
+      opacity: 0.8;
+      line-height: 1.4;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .control-value {
+      font-family: monospace;
+      color: var(--accent-color);
+    }
+    input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+      accent-color: var(--accent-color);
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button, select {
+      flex: 1;
+      padding: 8px 12px;
+      background: transparent;
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button:hover, select:hover {
+      border-color: var(--accent-color);
+      background: rgba(240, 180, 41, 0.1);
+    }
+    button.active {
+      background: var(--accent-color);
+      color: #000;
+      font-weight: 600;
+      border-color: var(--accent-color);
+    }
+    .stats-card {
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    body.light-theme .stats-card {
+      background: rgba(0, 0, 0, 0.04);
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed rgba(128, 128, 128, 0.2);
+      padding-bottom: 4px;
+    }
+    .stat-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .stat-val {
+      font-family: monospace;
+      font-weight: 600;
+      color: var(--accent-color);
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="spiralCanvas"></canvas>
+  </div>
+
+  <aside id="controls-panel">
+    <div>
+      <h1>Fibonacci Phyllotaxis</h1>
+      <p class="subtitle">Interactive Golden Ratio (&phi;) Spiral &amp; Botanical Phyllotaxis Pattern Simulator</p>
+    </div>
+
+    <div class="control-group">
+      <div class="control-header">
+        <label for="countSlider">Seed Count (N)</label>
+        <span id="countVal" class="control-value">800</span>
+      </div>
+      <input type="range" id="countSlider" min="50" max="2500" step="10" value="800" />
+    </div>
+
+    <div class="control-group">
+      <div class="control-header">
+        <label for="angleSlider">Divergence Angle (&theta;)</label>
+        <span id="angleVal" class="control-value">137.5078&deg;</span>
+      </div>
+      <input type="range" id="angleSlider" min="130" max="145" step="0.0005" value="137.50776" />
+    </div>
+
+    <div class="control-group">
+      <div class="control-header">
+        <label for="scaleSlider">Spacing Scale (c)</label>
+        <span id="scaleVal" class="control-value">6.5</span>
+      </div>
+      <input type="range" id="scaleSlider" min="2" max="15" step="0.1" value="6.5" />
+    </div>
+
+    <div class="control-group">
+      <div class="control-header">
+        <label for="speedSlider">Animation Speed</label>
+        <span id="speedVal" class="control-value">1.0x</span>
+      </div>
+      <input type="range" id="speedSlider" min="0" max="5" step="0.1" value="1.0" />
+    </div>
+
+    <div class="control-group">
+      <div class="control-header">
+        <label for="paletteSelect">Color Palette</label>
+      </div>
+      <select id="paletteSelect">
+        <option value="golden">Golden Sunflower</option>
+        <option value="rainbow">Fibonacci Parastichy Hue</option>
+        <option value="cyber">Cyber Neon</option>
+        <option value="emerald">Botanical Emerald</option>
+      </select>
+    </div>
+
+    <div class="btn-row">
+      <button id="resetPhiBtn" title="Snap to exact Golden Angle">Snap to &phi; Angle</button>
+      <button id="toggleAnimBtn" class="active">Pause Anim</button>
+    </div>
+
+    <div class="btn-row">
+      <button id="toggleSpiralLinesBtn">Connect Fib Spirals</button>
+      <button id="themeToggleBtn">Light / Dark Theme</button>
+    </div>
+
+    <div class="stats-card">
+      <div class="stat-row">
+        <span>Golden Ratio (&phi;):</span>
+        <span class="stat-val" id="statPhi">1.6180339887</span>
+      </div>
+      <div class="stat-row">
+        <span>Ideal Golden Angle:</span>
+        <span class="stat-val">137.50776405&deg;</span>
+      </div>
+      <div class="stat-row">
+        <span>Current &Delta;&theta; from Ideal:</span>
+        <span class="stat-val" id="statDelta">0.00000&deg;</span>
+      </div>
+      <div class="stat-row">
+        <span>Angle in Radians:</span>
+        <span class="stat-val" id="statRad">2.39996 rad</span>
+      </div>
+      <div class="stat-row">
+        <span>Max Pattern Radius:</span>
+        <span class="stat-val" id="statRadius">0.0 px</span>
+      </div>
+      <div class="stat-row">
+        <span>Dominant Parastichies:</span>
+        <span class="stat-val" id="statParastichy">(21, 34, 55)</span>
+      </div>
+      <div class="stat-row">
+        <span>Render FPS:</span>
+        <span class="stat-val" id="statFps">60</span>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    const canvas = document.getElementById('spiralCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const PHI = (1 + Math.sqrt(5)) / 2;
+    const GOLDEN_ANGLE = 360 * (1 - 1 / PHI); // ~137.50776405003785
+
+    // State
+    let count = 800;
+    let angleDeg = GOLDEN_ANGLE;
+    let scaleC = 6.5;
+    let animSpeed = 1.0;
+    let isAnimating = true;
+    let showSpiralConnections = false;
+    let palette = 'golden';
+    let phaseOffset = 0;
+
+    // UI Elements
+    const countSlider = document.getElementById('countSlider');
+    const angleSlider = document.getElementById('angleSlider');
+    const scaleSlider = document.getElementById('scaleSlider');
+    const speedSlider = document.getElementById('speedSlider');
+    const paletteSelect = document.getElementById('paletteSelect');
+
+    const countVal = document.getElementById('countVal');
+    const angleVal = document.getElementById('angleVal');
+    const scaleVal = document.getElementById('scaleVal');
+    const speedVal = document.getElementById('speedVal');
+
+    const resetPhiBtn = document.getElementById('resetPhiBtn');
+    const toggleAnimBtn = document.getElementById('toggleAnimBtn');
+    const toggleSpiralLinesBtn = document.getElementById('toggleSpiralLinesBtn');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+
+    const statDelta = document.getElementById('statDelta');
+    const statRad = document.getElementById('statRad');
+    const statRadius = document.getElementById('statRadius');
+    const statParastichy = document.getElementById('statParastichy');
+    const statFps = document.getElementById('statFps');
+
+    function resizeCanvas() {
+      const container = document.getElementById('canvas-container');
+      canvas.width = container.clientWidth;
+      canvas.height = container.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Controls Listeners
+    countSlider.addEventListener('input', (e) => {
+      count = parseInt(e.target.value, 10);
+      countVal.textContent = count;
+    });
+
+    angleSlider.addEventListener('input', (e) => {
+      angleDeg = parseFloat(e.target.value);
+      angleVal.textContent = angleDeg.toFixed(4) + '°';
+    });
+
+    scaleSlider.addEventListener('input', (e) => {
+      scaleC = parseFloat(e.target.value);
+      scaleVal.textContent = scaleC.toFixed(1);
+    });
+
+    speedSlider.addEventListener('input', (e) => {
+      animSpeed = parseFloat(e.target.value);
+      speedVal.textContent = animSpeed.toFixed(1) + 'x';
+    });
+
+    paletteSelect.addEventListener('change', (e) => {
+      palette = e.target.value;
+    });
+
+    resetPhiBtn.addEventListener('click', () => {
+      angleDeg = GOLDEN_ANGLE;
+      angleSlider.value = GOLDEN_ANGLE;
+      angleVal.textContent = angleDeg.toFixed(4) + '°';
+    });
+
+    toggleAnimBtn.addEventListener('click', () => {
+      isAnimating = !isAnimating;
+      toggleAnimBtn.textContent = isAnimating ? 'Pause Anim' : 'Resume Anim';
+      toggleAnimBtn.classList.toggle('active', isAnimating);
+    });
+
+    toggleSpiralLinesBtn.addEventListener('click', () => {
+      showSpiralConnections = !showSpiralConnections;
+      toggleSpiralLinesBtn.classList.toggle('active', showSpiralConnections);
+    });
+
+    themeToggleBtn.addEventListener('click', () => {
+      document.body.classList.toggle('light-theme');
+    });
+
+    function getSeedColor(i, n, rRatio) {
+      if (palette === 'golden') {
+        const hue = 35 + 25 * (1 - rRatio) + Math.sin(i * 0.1 + phaseOffset) * 8;
+        const light = 45 + 30 * (1 - rRatio * 0.6);
+        return `hsl(${hue}, 92%, ${light}%)`;
+      } else if (palette === 'rainbow') {
+        const hue = ((i * 13) + phaseOffset * 30) % 360;
+        return `hsl(${hue}, 82%, 58%)`;
+      } else if (palette === 'cyber') {
+        const hue = 180 + ((i % 21) / 21) * 140;
+        return `hsl(${hue}, 95%, 60%)`;
+      } else {
+        const hue = 95 + (i % 13) * 4;
+        const light = 35 + (1 - rRatio) * 35;
+        return `hsl(${hue}, 75%, ${light}%)`;
+      }
+    }
+
+    let lastTime = performance.now();
+    let frameCount = 0;
+    let fpsDisplay = 60;
+
+    function render(now) {
+      frameCount++;
+      if (now - lastTime >= 500) {
+        fpsDisplay = Math.round((frameCount * 1000) / (now - lastTime));
+        statFps.textContent = fpsDisplay;
+        frameCount = 0;
+        lastTime = now;
+      }
+
+      if (isAnimating) {
+        phaseOffset += 0.025 * animSpeed;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radPerSeed = (angleDeg * Math.PI) / 180;
+      const maxR = scaleC * Math.sqrt(count);
+
+      // Compute points
+      const pts = new Array(count);
+      for (let i = 0; i < count; i++) {
+        const r = scaleC * Math.sqrt(i + 0.5);
+        const theta = i * radPerSeed + phaseOffset * 0.4;
+        const x = cx + r * Math.cos(theta);
+        const y = cy + r * Math.sin(theta);
+        pts[i] = { x, y, r };
+      }
+
+      // Optional Fibonacci parastichy spiral connections (step 13 and 21)
+      if (showSpiralConnections) {
+        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = document.body.classList.contains('light-theme')
+          ? 'rgba(9, 105, 218, 0.28)'
+          : 'rgba(240, 180, 41, 0.28)';
+        const fibSteps = [13, 21];
+        for (const step of fibSteps) {
+          ctx.beginPath();
+          for (let i = 0; i + step < count; i++) {
+            ctx.moveTo(pts[i].x, pts[i].y);
+            ctx.lineTo(pts[i + step].x, pts[i + step].y);
+          }
+          ctx.stroke();
+        }
+      }
+
+      // Draw seeds
+      for (let i = 0; i < count; i++) {
+        const p = pts[i];
+        const rRatio = p.r / (maxR || 1);
+        const pulse = isAnimating ? 0.35 * Math.sin(phaseOffset * 2 - i * 0.05) : 0;
+        const seedRadius = Math.max(1.5, scaleC * 0.42 * (0.65 + 0.6 * rRatio) + pulse);
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, seedRadius, 0, Math.PI * 2);
+        ctx.fillStyle = getSeedColor(i, count, rRatio);
+        ctx.fill();
+      }
+
+      // Update real-time math stats
+      const delta = angleDeg - GOLDEN_ANGLE;
+      statDelta.textContent = (delta >= 0 ? '+' : '') + delta.toFixed(5) + '°';
+      statRad.textContent = radPerSeed.toFixed(5) + ' rad';
+      statRadius.textContent = maxR.toFixed(1) + ' px';
+      if (count < 200) {
+        statParastichy.textContent = '(8, 13, 21)';
+      } else if (count < 1000) {
+        statParastichy.textContent = '(21, 34, 55)';
+      } else {
+        statParastichy.textContent = '(34, 55, 89)';
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

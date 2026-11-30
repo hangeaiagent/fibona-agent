@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>开放代码AI演化实验室 - 2D生存竞技场 (Living World Lab)</title>
+    <!-- 引入 Phaser 3 游戏引擎 -->
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #070b12;
+            --bg-panel: #0f1624;
+            --bg-card: #162033;
+            --border-color: #233554;
+            --accent-cyan: #00f0ff;
+            --accent-green: #00ff9d;
+            --accent-amber: #ffb700;
+            --accent-red: #ff3366;
+            --text-main: #e2e8f0;
+            --text-dim: #8892b0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', monospace, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        header {
+            height: 58px;
+            background: linear-gradient(90deg, #090e17 0%, #101a2e 100%);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-shadow: 0 2px 15px rgba(0, 240, 255, 0.08);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: var(--accent-cyan);
+            box-shadow: 0 0 10px var(--accent-cyan);
+        }
+
+        .brand-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #fff;
+        }
+
+        .version-badge {
+            background: rgba(0, 240, 255, 0.12);
+            border: 1px solid var(--accent-cyan);
+            color: var(--accent-cyan);
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* 五个主界面切换导航 */
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+        }
+
+        .nav-tab {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-dim);
+            padding: 7px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-tab:hover {
+            border-color: var(--accent-cyan);
+            color: #fff;
+        }
+
+        .nav-tab.active {
+            background: rgba(0, 240, 255, 0.15);
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+            font-weight: 600;
+        }
+
+        /* 主体工作区：左侧常驻真实Phaser画面，右侧或切换展示其他4个实验室界面 */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 440px;
+            gap: 14px;
+            padding: 14px;
+            overflow: hidden;
+        }
+
+        /* 左侧：1. Living World 主舞台 */
+        .living-world-stage {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stage-header {
+            padding: 10px 16px;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .hud-metrics {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .metric-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .metric-val {
+            font-weight: 700;
+            color: var(--accent-cyan);
+        }
+
+        #phaser-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #05080f;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stage-footer {
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+
+        .btn {
+            background: rgba(0, 240, 255, 0.14);
+            border: 1px solid var(--accent-cyan);
+            color: var(--accent-cyan);
+            padding: 5px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--accent-cyan);
+            color: #000;
+        }
+
+        .btn-green {
+            background: rgba(0, 255, 157, 0.14);
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+        }
+
+        .btn-green:hover {
+            background: var(--accent-green);
+            color: #000;
+        }
+
+        .btn-amber {
+            background: rgba(255, 183, 0, 0.14);
+            border-color: var(--accent-amber);
+            color: var(--accent-amber);
+        }
+
+        .btn-amber:hover {
+            background: var(--accent-amber);
+            color: #000;
+        }
+
+        /* 右侧多功能实验室面板（对应5大界面内容） */
+        .lab-sidebar {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .tab-pane {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            padding: 14px;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .tab-pane.active {
+            display: flex;
+        }
+
+        .panel-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 12px;
+        }
+
+        .panel-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 日志列表 */
+        .log-box {
+            flex: 1;
+            background: #060a10;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 10px;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .log-entry {
+            line-height: 1.4;
+            border-bottom: 1px dashed rgba(255,255,255,0.06);
+            padding-bottom: 4px;
+        }
+
+        .log-time { color: var(--text-dim); margin-right: 6px; }
+        .log-info { color: #a5f3fc; }
+        .log-combat { color: #fda4af; }
+        .log-ai { color: var(--accent-green); }
+        .log-sys { color: var(--accent-amber); }
+
+        /* 代码编辑器 */
+        .code-editor {
+            width: 100%;
+            height: 290px;
+            background: #05080f;
+            color: #00ff9d;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 10px;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 12px;
+            line-height: 1.45;
+            resize: vertical;
+        }
+
+        .kv-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .tag-pill {
+            display: inline-block;
+            padding: 2px 8px;
+            font-size: 11px;
+            border-radius: 4px;
+            background: rgba(0, 240, 255, 0.1);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            margin: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <div class="brand-dot"></div>
+        <span class="brand-title">AETHER-LAB // 开放代码AI演化生存竞技场</span>
+        <span class="version-badge" id="top-version-badge">版本 v0.1.0 (最简初始基座)</span>
+    </div>
+
+    <!-- 五个主要界面切换按钮 -->
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="switchTab('tab-living', this)">1. Living World (真实世界)</button>
+        <button class="nav-tab" onclick="switchTab('tab-observer', this)">2. AI Observer (观察分析)</button>
+        <button class="nav-tab" onclick="switchTab('tab-sandbox', this)">3. Open Code (开放代码注入)</button>
+        <button class="nav-tab" onclick="switchTab('tab-inspector', this)">4. Entity & Rules (实体与规则)</button>
+        <button class="nav-tab" onclick="switchTab('tab-timeline', this)">5. Version Timeline (版本快照)</button>
+    </div>
+</header>
+
+<div class="workspace">
+    <!-- 左侧常驻：1. Living World 真实运行的 Phaser 游戏画面 -->
+    <div class="living-world-stage">
+        <div class="stage-header">
+            <div class="hud-metrics">
+                <div class="metric-item">生命值(HP): <span class="metric-val" id="hud-hp">100 / 100</span></div>
+                <div class="metric-item">生存时间: <span class="metric-val" id="hud-time">0.0s</span></div>
+                <div class="metric-item">能量资源: <span class="metric-val" id="hud-res">0 / 5</span></div>
+                <div class="metric-item">场上敌体: <span class="metric-val" id="hud-enemies">1</span></div>
+                <div class="metric-item">状态: <span class="metric-val" id="hud-status">运行中</span></div>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <button class="btn" onclick="restartArena()">重置当前回合</button>
+                <button class="btn btn-green" onclick="triggerAutonomousAIPatch()">让AI根据观察自主改写代码</button>
+            </div>
+        </div>
+
+        <!-- 真实 Phaser 3 渲染画布容器（绝不使用静态图片） -->
+        <div id="phaser-container"></div>
+
+        <div class="stage-footer">
+            <div>
+                <strong>键盘操作说明：</strong>
+                <span>[WASD / 方向键] 移动玩家</span> |
+                <span>[空格键 / 鼠标左键] 发射脉冲攻击</span> |
+                <span>[基本胜负条件] 收集够目标资源或存活满60秒获胜，生命归零失败</span>
+            </div>
+            <div id="engine-heartbeat">Phaser 3 物理帧率: 60 FPS</div>
+        </div>
+    </div>
+
+    <!-- 右侧：五个界面的具体控制台面板 -->
+    <div class="lab-sidebar">
+
+        <!-- 界面 1：Living World 实时状态与游戏日志 -->
+        <div id="tab-living" class="tab-pane active">
+            <div class="panel-box">
+                <div class="panel-title">
+                    <span>当前世界基座概览 (Living World)</span>
+                    <span id="living-ver-text">v0.1.0</span>
+                </div>
+                <div class="kv-row"><span>地图结构</span><span id="info-map">基础实验网格竞技场 (760x480)</span></div>
+                <div class="kv-row"><span>玩家实体</span><span>1个 (支持移动/攻击/生命/碰撞)</span></div>
+                <div class="kv-row"><span>基础敌对实体</span><span id="info-enemy">追踪型基础敌体 (1个初始)</span></div>
+                <div class="kv-row"><span>时间与资源机制</span><span id="info-resource">场地定时生成能量晶核</span></div>
+                <div class="kv-row"><span>基本胜负条件</span><span id="info-win">收集5个晶核 或 存活60秒</span></div>
+            </div>
+
+            <div class="panel-title" style="margin-top:4px;">
+                <span>实时游戏运行日志 (Game Logs)</span>
+                <button class="btn" onclick="clearLogs()">清空日志</button>
+            </div>
+            <div class="log-box" id="game-log-box"></div>
+        </div>
+
+        <!-- 界面 2：AI Observer 观察与遥测实验室 -->
+        <div id="tab-observer" class="tab-pane">
+            <div class="panel-box">
+                <div class="panel-title"><span>AI 实时观察遥测指标 (Telemetry)</span></div>
+                <div class="kv-row"><span>玩家移动活跃度</span><span id="obs-move">正常采样中</span></div>
+                <div class="kv-row"><span>累计发射攻击次数</span><span id="obs-shots">0 次</span></div>
+                <div class="kv-row"><span>玩家受击次数</span><span id="obs-hits">0 次</span></div>
+                <div class="kv-row"><span>已采集资源数</span><span id="obs-collected">0 个</span></div>
+                <div class="kv-row"><span>当前自定义实体数量</span><span id="obs-custom-count">0 个</span></div>
+            </div>
+
+            <div class="panel-box">
+                <div class="panel-title"><span>AI 观察诊断与开放创造方向</span></div>
+                <p style="font-size:12px; color:var(--text-dim); line-height:1.6;" id="ai-observation-summary">
+                    当前处于最简初始版本 (v0.1.0)：仅有1个玩家、1个基础敌对实体、基础地图和基础晶核资源。AI 没有预设固定进化菜单，而是通过实时观察你的战斗、受击和采集节奏，直接编写 JavaScript 钩子代码注入到运行中的 Phaser 世界。
+                </p>
+                <div style="margin-top:10px;">
+                    <button class="btn btn-green" style="width:100%;" onclick="triggerAutonomousAIPatch()">立即执行一次 AI 观察并热修改世界代码</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 界面 3：Open Code 开放代码热修改沙盒 -->
+        <div id="tab-sandbox" class="tab-pane">
+            <div class="panel-box">
+                <div class="panel-title">
+                    <span>开放世界热更新代码钩子 (World Hook JS)</span>
+                    <span style="font-size:11px; color:var(--accent-green);">支持实时修改运行中世界</span>
+                </div>
+                <p style="font-size:12px; color:var(--text-dim); margin-bottom:8px;">
+                    下方代码直接作用于 Phaser 场景 `world`。AI 或研究员可随时在此增加新实体、新状态、新交互逻辑、新物理行为、新资源或修改胜负规则（无固定菜单限制）：
+                </p>
+                <textarea id="open-code-textarea" class="code-editor" spellcheck="false">// 当前开放世界扩展代码 (可直接编辑并点击下方“热注入到运行中的游戏”)
+// 可用对象: world (包含 player, enemies, resources, customEntities, rules, scene, log)
+
+world.onTick = function(dt) {
+    // 默认 v0.1.0 保持最简逻辑，不做额外附加
+};
+</textarea>
+                <div style="display:flex; gap:8px; margin-top:10px;">
+                    <button class="btn btn-green" style="flex:1;" onclick="applyOpenCodeFromEditor('手动代码热注入')">热注入到运行中的游戏</button>
+                    <button class="btn btn-amber" onclick="resetToMinimalBase()">还原 v0.1.0 最简基座</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 界面 4：Entity & Rules 实体与世界规则检视器 -->
+        <div id="tab-inspector" class="tab-pane">
+            <div class="panel-box">
+                <div class="panel-title"><span>当前开放权限范围说明</span></div>
+                <p style="font-size:12px; color:var(--text-dim); line-height:1.5; margin-bottom:8px;">
+                    本系统并非传统固定升级菜单，AI 拥有修改底层运行对象的开放权限范围：
+                </p>
+                <div>
+                    <span class="tag-pill">新实体类型</span>
+                    <span class="tag-pill">新状态</span>
+                    <span class="tag-pill">新交互逻辑</span>
+                    <span class="tag-pill">新物理行为</span>
+                    <span class="tag-pill">新资源形式</span>
+                    <span class="tag-pill">新的实体关系</span>
+                    <span class="tag-pill">新的游戏目标</span>
+                    <span class="tag-pill">新的世界规则</span>
+                    <span class="tag-pill">新的玩法机制</span>
+                </div>
+            </div>
+
+            <div class="panel-box">
+                <div class="panel-title"><span>实时世界规则参数快照 (world.rules)</span></div>
+                <pre id="rules-json-view" style="font-size:12px; color:var(--accent-cyan); overflow-x:auto;"></pre>
+            </div>
+        </div>
+
+        <!-- 界面 5：Version Timeline 版本演进历史 -->
+        <div id="tab-timeline" class="tab-pane">
+            <div class="panel-box">
+                <div class="panel-title"><span>世界代码演化版本记录</span></div>
+                <div id="version-history-list" style="display:flex; flex-direction:column; gap:8px; font-size:12px;"></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+// ============================================================================
+// 全局状态与开放世界对象 (world) —— 允许 AI 或代码编辑器在运行时动态改写
+// ============================================================================
+const world = {
+    version: "v0.1.0",
+    versionNotes: "最简初始基座：1个玩家、1个基础敌对实体、基础地图、移动/攻击/碰撞/生命/时间与资源/基本胜负条件",
+    scene: null,
+    player: null,
+    enemies: [],
+    projectiles: [],
+    resources: [],
+    customEntities: [],
+    gameOver: false,
+    elapsedTime: 0,
+    telemetry: {
+        shotsFired: 0,
+        playerHits: 0,
+        resourcesCollected: 0,
+        distanceMoved: 0
+    },
+    rules: {
+        playerSpeed: 190,
+        enemySpeed: 78,
+        winResourceTarget: 5,
+        winSurviveSeconds: 60,
+        resourceSpawnInterval: 4.5,
+        gravityPull: 0
+    },
+    // 开放钩子：AI 可随时重写此函数以引入新物理、新实体、新状态与新交互
+    onTick: function(dt) {},
+    onSetup: function(scene) {},
+    history: []
+};
+
+let aiPatchCounter = 0;
+
+// 日志工具函数
+function addLog(msg, type = "info") {
+    const box = document.getElementById("game-log-box");
+    if (!box) return;
+    const now = new Date();
+    const timeStr = now.toTimeString().split(" ")[0];
+    const div = document.createElement("div");
+    div.className = "log-entry";
+    const colorClass = type === "combat" ? "log-combat" : (type === "ai" ? "log-ai" : (type === "sys" ? "log-sys" : "log-info"));
+    div.innerHTML = `<span class="log-time">[${timeStr}]</span><span class="${colorClass}">${msg}</span>`;
+    box.prepend(div);
+}
+
+function clearLogs() {
+    document.getElementById("game-log-box").innerHTML = "";
+    addLog("日志已清空。", "sys");
+}
+
+function recordVersion(ver, summary, codeStr) {
+    world.version = ver;
+    world.versionNotes = summary;
+    world.history.unshift({
+        version: ver,
+        time: new Date().toLocaleTimeString(),
+        summary: summary,
+        code: codeStr
+    });
+    document.getElementById("top-version-badge").innerText = `版本 ${ver}`;
+    document.getElementById("living-ver-text").innerText = ver;
+    renderVersionHistory();
+    updateInspectorView();
+}
+
+function renderVersionHistory() {
+    const container = document.getElementById("version-history-list");
+    if (!container) return;
+    container.innerHTML = world.history.map((item, idx) => `
+        <div style="border:1px solid var(--border-color); padding:8px; border-radius:4px; background:#09101d;">
+            <div style="display:flex; justify-content:space-between; color:var(--accent-cyan); font-weight:bold;">
+                <span>${item.version}</span>
+                <span style="color:var(--text-dim); font-weight:normal;">${item.time}</span>
+            </div>
+            <div style="margin-top:4px; color:var(--text-main);">${item.summary}</div>
+        </div>
+    `).join("");
+}
+
+function updateInspectorView() {
+    const pre = document.getElementById("rules-json-view");
+    if (!pre) return;
+    const snapshot = {
+        version: world.version,
+        rules: world.rules,
+        entitiesCount: {
+            player: world.player ? 1 : 0,
+            basicEnemies: world.enemies.length,
+            resources: world.resources.length,
+            customEntities: world.customEntities.length
+        }
+    };
+    pre.innerText = JSON.stringify(snapshot, null, 2);
+}
+
+// 顶部五个主界面切换
+function switchTab(tabId, btnEl) {
+    document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll(".nav-tab").forEach(el => el.classList.remove("active"));
+    document.getElementById(tabId).classList.add("active");
+    btnEl.classList.add("active");
+    updateInspectorView();
+}
+
+// ============================================================================
+// Phaser 3 真实游戏场景实现 (包含：1玩家、1基础敌体、基础地图、移动/攻击/碰撞/生命/时间资源/胜负)
+// ============================================================================
+class ArenaScene extends Phaser.Scene {
+    constructor() {
+        super({ key: "ArenaScene" });
+    }
+
+    create() {
+        world.scene = this;
+        world.enemies = [];
+        world.projectiles = [];
+        world.resources = [];
+        world.customEntities = [];
+        world.gameOver = false;
+        world.elapsedTime = 0;
+        this.resourceTimer = 0;
+
+        const W = this.scale.width;
+        const H = this.scale.height;
+
+        // 1. 绘制基础科幻实验室网格地图
+        const graphics = this.add.graphics();
+        graphics.lineStyle(1, 0x152642, 0.8);
+        for (let x = 0; x <= W; x += 40) {
+            graphics.moveTo(x, 0);
+            graphics.lineTo(x, H);
+        }
+        for (let y = 0; y <= H; y += 40) {
+            graphics.moveTo(0, y);
+            graphics.lineTo(W, y);
+        }
+        graphics.strokePath();
+
+        // 地图外框边界
+        graphics.lineStyle(2, 0x00f0ff, 0.5);
+        graphics.strokeRect(4, 4, W - 8, H - 8);
+
+        // 2. 创建1个玩家实体 (带生命值、移动与朝向)
+        this.player = this.add.circle(W * 0.25, H * 0.5, 14, 0x00f0ff);
+        this.player.setStrokeStyle(2, 0xffffff);
+        this.player.hp = 100;
+        this.player.maxHp = 100;
+        this.player.resources = 0;
+        this.player.invulnerable = 0;
+        world.player = this.player;
+
+        // 3. 创建1个基础敌对实体 (最简初始版本只放1个基础敌对实体)
+        this.spawnBasicEnemy(W * 0.78, H * 0.5);
+
+        // 4. 生成1个初始基础能量资源
+        this.spawnResource();
+
+        // 5. 绑定键盘输入 (WASD / 方向键 / 空格键) 与鼠标点击攻击
+        this.cursors = this.input.keyboard.createCursorKeys();
+        this.keys = this.input.keyboard.addKeys("W,A,S,D,SPACE");
+
+        this.input.on("pointerdown", (pointer) => {
+            if (!world.gameOver) {
+                this.fireProjectile(pointer.x, pointer.y);
+            }
+        });
+
+        // 屏幕中央胜负提示文字
+        this.bannerText = this.add.text(W / 2, H / 2, "", {
+            fontSize: "24px",
+            fontStyle: "bold",
+            fill: "#00ff9d",
+            backgroundColor: "rgba(7, 11, 18, 0.85)",
+            padding: { x: 18, y: 12 }
+        }).setOrigin(0.5).setDepth(30).setVisible(false);
+
+        // 如果当前开放代码定义了 onSetup 钩子，则执行
+        try {
+            if (typeof world.onSetup === "function") {
+                world.onSetup(this);
+            }
+        } catch (err) {
+            addLog("开放代码 onSetup 执行异常: " + err.message, "combat");
+        }
+
+        addLog(`世界已启动 (${world.version})：1个玩家实体与1个基础敌对实体已就绪。`, "info");
+    }
+
+    spawnBasicEnemy(x, y) {
+        const enemy = this.add.circle(x, y, 15, 0xff3366);
+        enemy.setStrokeStyle(2, 0xffb700);
+        enemy.hp = 40;
+        enemy.maxHp = 40;
+        enemy.speed = world.rules.enemySpeed;
+        enemy.kind = "basic_hostile";
+        world.enemies.push(enemy);
+        return enemy;
+    }
+
+    spawnResource(x, y) {
+        const W = this.scale.width;
+        const H = this.scale.height;
+        const rx = x !== undefined ? x : Phaser.Math.Between(50, W - 50);
+        const ry = y !== undefined ? y : Phaser.Math.Between(50, H - 50);
+        const res = this.add.rectangle(rx, ry, 14, 14, 0x00ff9d);
+        res.setStrokeStyle(2, 0xffffff);
+        res.value = 1;
+        world.resources.push(res);
+        return res;
+    }
+
+    fireProjectile(targetX, targetY) {
+        if (!this.player || world.gameOver) return;
+        const p = this.player;
+
+        // 如果未指定目标点，则默认朝最近的敌体发射，否则朝右发射
+        let tx = targetX;
+        let ty = targetY;
+        if (tx === undefined || ty === undefined) {
+            if (world.enemies.length > 0) {
+                tx = world.enemies[0].x;
+                ty = world.enemies[0].y;
+            } else {
+                tx = p.x + 100;
+                ty = p.y;
+            }
+        }
+
+        const angle = Phaser.Math.Angle.Between(p.x, p.y, tx, ty);
+        const bullet = this.add.circle(p.x, p.y, 5, 0xffb700);
+        bullet.vx = Math.cos(angle) * 360;
+        bullet.vy = Math.sin(angle) * 360;
+        bullet.life = 1.6;
+        world.projectiles.push(bullet);
+        world.telemetry.shotsFired++;
+    }
+
+    update(time, delta) {
+        if (world.gameOver) return;
+        const dt = delta / 1000;
+        const W = this.scale.width;
+        const H = this.scale.height;
+
+        world.elapsedTime += dt;
+        this.resourceTimer += dt;
+
+        // 定时生成基础资源
+        if (this.resourceTimer >= world.rules.resourceSpawnInterval) {
+            this.resourceTimer = 0;
+            if (world.resources.length < 6) {
+                this.spawnResource();
+                addLog("地图中凝聚了一颗新的能量晶核。", "info");
+            }
+        }
+
+        // 1. 玩家键盘移动系统
+        let vx = 0, vy = 0;
+        if (this.cursors.left.isDown || this.keys.A.isDown) vx -= 1;
+        if (this.cursors.right.isDown || this.keys.D.isDown) vx += 1;
+        if (this.cursors.up.isDown || this.keys.W.isDown) vy -= 1;
+        if (this.cursors.down.isDown || this.keys.S.isDown) vy += 1;
+
+        if (vx !== 0 || vy !== 0) {
+            const len = Math.hypot(vx, vy);
+            const moveX = (vx / len) * world.rules.playerSpeed * dt;
+            const moveY = (vy / len) * world.rules.playerSpeed * dt;
+            this.player.x = Phaser.Math.Clamp(this.player.x + moveX, 18, W - 18);
+            this.player.y = Phaser.Math.Clamp(this.player.y + moveY, 18, H - 18);
+            world.telemetry.distanceMoved += Math.hypot(moveX, moveY);
+        }
+
+        // 空格键发射脉冲
+        if (Phaser.Input.Keyboard.JustDown(this.keys.SPACE)) {
+            this.fireProjectile();
+        }
+
+        if (this.player.invulnerable > 0) {
+            this.player.invulnerable -= dt;
+            this.player.alpha = (Math.floor(time / 80) % 2 === 0) ? 0.45 : 1;
+        } else {
+            this.player.alpha = 1;
+        }
+
+        // 2. 攻击子弹移动与碰撞系统
+        for (let i = world.projectiles.length - 1; i >= 0; i--) {
+            const b = world.projectiles[i];
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            b.life -= dt;
+
+            let hit = false;
+            for (let j = world.enemies.length - 1; j >= 0; j--) {
+                const e = world.enemies[j];
+                const dist = Phaser.Math.Distance.Between(b.x, b.y, e.x, e.y);
+                if (dist < 20) {
+                    e.hp -= 20;
+                    hit = true;
+                    addLog(`脉冲命中敌对实体，敌体剩余生命: ${Math.max(0, e.hp)}`, "combat");
+                    if (e.hp <= 0) {
+                        // 击败基础敌体后掉落1个能量资源，并在远处重生1个新基础敌体以维持竞技场运转
+                        this.spawnResource(e.x, e.y);
+                        e.destroy();
+                        world.enemies.splice(j, 1);
+                        addLog("敌对实体被击毁，掉落能量晶核！新的基础敌体已在边界重构。", "combat");
+                        const edgeX = Math.random() < 0.5 ? 40 : W - 40;
+                        const edgeY = Phaser.Math.Between(40, H - 40);
+                        this.spawnBasicEnemy(edgeX, edgeY);
+                    }
+                    break;
+                }
+            }
+
+            if (hit || b.life <= 0 || b.x < 0 || b.x > W || b.y < 0 || b.y > H) {
+                b.destroy();
+                world.projectiles.splice(i, 1);
+            }
+        }
+
+        // 3. 基础敌对实体移动与玩家碰撞系统
+        for (let i = world.enemies.length - 1; i >= 0; i--) {
+            const e = world.enemies[i];
+            const angle = Phaser.Math.Angle.Between(e.x, e.y, this.player.x, this.player.y);
+            const spd = e.speed || world.rules.enemySpeed;
+            e.x += Math.cos(angle) * spd * dt;
+            e.y += Math.sin(angle) * spd * dt;
+
+            const distToPlayer = Phaser.Math.Distance.Between(e.x, e.y, this.player.x, this.player.y);
+            if (distToPlayer < 28 && this.player.invulnerable <= 0) {
+                this.player.hp = Math.max(0, this.player.hp - 20);
+                this.player.invulnerable = 1.0;
+                world.telemetry.playerHits++;
+                addLog(`玩家受到敌对实体撞击！生命值 -20 (当前: ${this.player.hp})`, "combat");
+            }
+        }
+
+        // 4. 资源收集碰撞检测
+        for (let i = world.resources.length - 1; i >= 0; i--) {
+            const r = world.resources[i];
+            r.rotation += 1.5 * dt;
+            const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, r.x, r.y);
+            if (dist < 26) {
+                this.player.resources += (r.value || 1);
+                world.telemetry.resourcesCollected++;
+                r.destroy();
+                world.resources.splice(i, 1);
+                addLog(`采集到能量晶核！当前资源: ${this.player.resources} / ${world.rules.winResourceTarget}`, "info");
+            }
+        }
+
+        // 5. 执行开放代码钩子 world.onTick(dt)
+        try {
+            if (typeof world.onTick === "function") {
+                world.onTick(dt);
+            }
+        } catch (err) {
+            addLog("开放代码运行异常: " + err.message, "combat");
+            world.onTick = function() {};
+        }
+
+        // 6. 基本胜负条件判定
+        if (this.player.hp <= 0) {
+            this.finishGame(false, "生命值归零，实验体失能（任务失败）");
+        } else if (this.player.resources >= world.rules.winResourceTarget) {
+            this.finishGame(true, `已集齐 ${world.rules.winResourceTarget} 颗能量晶核（实验胜利）！`);
+        } else if (world.elapsedTime >= world.rules.winSurviveSeconds) {
+            this.finishGame(true, `成功存活满 ${world.rules.winSurviveSeconds} 秒（实验胜利）！`);
+        }
+
+        // 7. 刷新界面 HUD 与遥测数据
+        this.refreshHUD();
+    }
+
+    finishGame(isWin, reason) {
+        world.gameOver = true;
+        this.bannerText.setText((isWin ? "【胜利】 " : "【失败】 ") + reason + "\n点击右上角[重置当前回合]继续");
+        this.bannerText.setStyle({ fill: isWin ? "#00ff9d" : "#ff3366" });
+        this.bannerText.setVisible(true);
+        document.getElementById("hud-status").innerText = isWin ? "实验胜利" : "实验失败";
+        addLog(reason, isWin ? "ai" : "combat");
+    }
+
+    refreshHUD() {
+        document.getElementById("hud-hp").innerText = `${Math.ceil(this.player.hp)} / ${this.player.maxHp}`;
+        document.getElementById("hud-time").innerText = `${world.elapsedTime.toFixed(1)}s`;
+        document.getElementById("hud-res").innerText = `${this.player.resources} / ${world.rules.winResourceTarget}`;
+        document.getElementById("hud-enemies").innerText = `${world.enemies.length}`;
+
+        // 刷新 AI Observer 面板遥测
+        document.getElementById("obs-move").innerText = `${Math.round(world.telemetry.distanceMoved)} px`;
+        document.getElementById("obs-shots").innerText = `${world.telemetry.shotsFired} 次`;
+        document.getElementById("obs-hits").innerText = `${world.telemetry.playerHits} 次`;
+        document.getElementById("obs-collected").innerText = `${world.telemetry.resourcesCollected} 个`;
+        document.getElementById("obs-custom-count").innerText = `${world.customEntities.length} 个`;
+    }
+}
+
+// 启动真实的 Phaser 3 实例
+const phaserConfig = {
+    type: Phaser.AUTO,
+    width: 760,
+    height: 480,
+    parent: "phaser-container",
+    backgroundColor: "#060a12",
+    scene: [ArenaScene]
+};
+
+const gameInstance = new Phaser.Game(phaserConfig);
+
+// 重置回合
+function restartArena() {
+    if (world.scene) {
+        document.getElementById("hud-status").innerText = "运行中";
+        world.scene.scene.restart();
+    }
+}
+
+// ============================================================================
+// 开放代码热注入系统 & AI 根据观察结果自主改写世界代码 (非固定进化菜单)
+// ============================================================================
+function applyOpenCodeFromEditor(sourceLabel = "代码热更新") {
+    const codeStr = document.getElementById("open-code-textarea").value;
+    try {
+        // 清理上一次自定义实体，保证热替换干净
+        world.customEntities.forEach(ent => { if (ent && ent.destroy) ent.destroy(); });
+        world.customEntities = [];
+
+        const runner = new Function("world", "Phaser", "addLog", codeStr);
+        runner(world, Phaser, addLog);
+
+        if (world.scene && typeof world.onSetup === "function") {
+            world.onSetup(world.scene);
+        }
+
+        aiPatchCounter++;
+        const newVer = `v0.1.${aiPatchCounter}`;
+        recordVersion(newVer, sourceLabel, codeStr);
+        addLog(`已成功热注入开放代码 -> 当前版本升级为 ${newVer} (${sourceLabel})`, "ai");
+    } catch (err) {
+        addLog("代码注入语法或运行错误: " + err.message, "combat");
+    }
+}
+
+function resetToMinimalBase() {
+    world.customEntities.forEach(ent => { if (ent && ent.destroy) ent.destroy(); });
+    world.customEntities = [];
+    world.rules = {
+        playerSpeed: 190,
+        enemySpeed: 78,
+        winResourceTarget: 5,
+        winSurviveSeconds: 60,
+        resourceSpawnInterval: 4.5,
+        gravityPull: 0
+    };
+    const minimalCode = `// 最简初始版本 v0.1.0：不附加额外复杂规则，保留最大创造空间
+world.onSetup = function(scene) {};
+world.onTick = function(dt) {};`;
+    document.getElementById("open-code-textarea").value = minimalCode;
+    world.onSetup = function() {};
+    world.onTick = function() {};
+    recordVersion("v0.1.0", "还原为最简初始基座（1玩家+1基础敌体+基础资源与胜负）", minimalCode);
+    restartArena();
+}
+
+// AI 根据实时观察数据，动态合成一段新的世界代码并注入（展示开放代码系统的创造力）
+function triggerAutonomousAIPatch() {
+    const t = world.telemetry;
+    let patchTitle = "";
+    let generatedCode = "";
+
+    // 根据观察到的玩家实时行为特征（受击情况、射击频率、采集进度等）动态编写不同的开放世界代码
+    if (t.playerHits > 0 && world.player && world.player.hp < 80) {
+        patchTitle = "AI观察到玩家受击受损：动态编写【共生护盾无人机实体 + 脉冲排斥力场】代码";
+        generatedCode = `// AI 自主合成代码：检测到玩家受击，创造新实体类型【共生支援无人机】与【近身排斥物理行为】
+world.onSetup = function(scene) {
+    const drone = scene.add.circle(world.player.x, world.player.y - 36, 8, 0x00ff9d);
+    drone.setStrokeStyle(2, 0x00f0ff);
+    drone.orbitAngle = 0;
+    drone.healTimer = 0;
+    world.customEntities.push(drone);
+    addLog("AI 注入新实体：共生支援无人机已挂载，提供环绕护航与缓慢修复。", "ai");
+};
+
+world.onTick = function(dt) {
+    const p = world.player;
+    const drone = world.customEntities[0];
+    if (!p || !drone) return;
+
+    // 环绕物理运动
+    drone.orbitAngle += 3.2 * dt;
+    drone.x = p.x + Math.cos(drone.orbitAngle) * 42;
+    drone.y = p.y + Math.sin(drone.orbitAngle) * 42;
+
+    // 新状态与交互逻辑：周期性为玩家恢复生命值，并推开过近的敌对实体
+    drone.healTimer += dt;
+    if (drone.healTimer >= 2.0) {
+        drone.healTimer = 0;
+        if (p.hp < p.maxHp) {
+            p.hp = Math.min(p.maxHp, p.hp + 5);
+            addLog("共生无人机触发纳米修复：玩家生命值 +5", "ai");
+        }
+    }
+
+    world.enemies.forEach(e => {
+        const d = Phaser.Math.Distance.Between(drone.x, drone.y, e.x, e.y);
+        if (d < 45) {
+            const ang = Phaser.Math.Angle.Between(p.x, p.y, e.x, e.y);
+            e.x += Math.cos(ang) * 140 * dt;
+            e.y += Math.sin(ang) * 140 * dt;
+        }
+    });
+};`;
+    } else if (t.shotsFired >= 3) {
+        patchTitle = "AI观察到高频交火：动态编写【相位引力漩涡实体 + 资源磁吸与弹道加速规则】代码";
+        generatedCode = `// AI 自主合成代码：检测到玩家频繁射击，在场地中央创造【引力异常漩涡】并改变物理与资源交互
+world.onSetup = function(scene) {
+    const vortex = scene.add.circle(380, 240, 26, 0x7c3aed, 0.35);
+    vortex.setStrokeStyle(2, 0x00f0ff);
+    world.customEntities.push(vortex);
+    world.rules.playerSpeed = 225;
+    addLog("AI 注入新世界规则：生成中心相位漩涡，资源具备磁吸物理特性！", "ai");
+};
+
+world.onTick = function(dt) {
+    const p = world.player;
+    const vortex = world.customEntities[0];
+    if (vortex) {
+        vortex.scale = 1 + Math.sin(world.elapsedTime * 4) * 0.15;
+        // 漩涡对敌体产生牵引物理行为
+        world.enemies.forEach(e => {
+            const ang = Phaser.Math.Angle.Between(e.x, e.y, vortex.x, vortex.y);
+            e.x += Math.cos(ang) * 28 * dt;
+            e.y += Math.sin(ang) * 28 * dt;
+        });
+    }
+    // 新资源交互逻辑：玩家靠近能量晶核110像素内自动磁吸飞向玩家
+    world.resources.forEach(r => {
+        const d = Phaser.Math.Distance.Between(p.x, p.y, r.x, r.y);
+        if (d < 110) {
+            const ang = Phaser.Math.Angle.Between(r.x, r.y, p.x, p.y);
+            r.x += Math.cos(ang) * 150 * dt;
+            r.y += Math.sin(ang) * 150 * dt;
+        }
+    });
+};`;
+    } else {
+        patchTitle = "AI观察到探索采集阶段：动态编写【高能黄金信标资源 + 游走中立生态脉冲体】代码";
+        generatedCode = `// AI 自主合成代码：创造新资源形式【双倍高能信标】与中立游走实体【相位信使】
+world.onSetup = function(scene) {
+    // 新增高价值闪烁信标资源 (采集1个顶2个)
+    const goldRes = scene.spawnResource(380, 140);
+    goldRes.fillColor = 0xffb700;
+    goldRes.value = 2;
+
+    // 新增中立游走实体：触碰后赋予玩家短暂加速状态
+    const messenger = scene.add.circle(200, 360, 11, 0x38bdf8);
+    messenger.setStrokeStyle(2, 0xffffff);
+    messenger.vx = 95;
+    messenger.vy = -80;
+    world.customEntities.push(messenger);
+    addLog("AI 注入新生态：高能黄金信标(价值2)与中立相位信使已加入世界。", "ai");
+};
+
+world.onTick = function(dt) {
+    const m = world.customEntities[0];
+    const p = world.player;
+    if (!m || !p) return;
+
+    m.x += m.vx * dt;
+    m.y += m.vy * dt;
+    if (m.x < 30 || m.x > 730) m.vx *= -1;
+    if (m.y < 30 || m.y > 450) m.vy *= -1;
+
+    // 玩家触碰中立信使获得相位加速状态
+    if (Phaser.Math.Distance.Between(p.x, p.y, m.x, m.y) < 28) {
+        world.rules.playerSpeed = 250;
+    }
+};`;
+    }
+
+    document.getElementById("ai-observation-summary").innerText =
+        `最新 AI 观察诊断结论：基于遥测数据（移动 ${Math.round(t.distanceMoved)}px，射击 ${t.shotsFired} 次，受击 ${t.playerHits} 次），AI 已自主编写并热注入代码：「${patchTitle}」。你也可以在【3. Open Code】界面查看或自由改写这段代码。`;
+
+    document.getElementById("open-code-textarea").value = generatedCode;
+    applyOpenCodeFromEditor(patchTitle);
+}
+
+// 初始化记录 v0.1.0 基座版本
+recordVersion(
+    "v0.1.0",
+    "最简初始基座：1个玩家实体、1个基础敌对实体、基础网格地图、移动/攻击/碰撞/生命/时间与资源机制、基本胜负条件",
+    document.getElementById("open-code-textarea").value
+);
+</script>
+</body>
+</html>

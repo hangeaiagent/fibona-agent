@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>斐波那契黄金分割数列总结卡片</title>
+    <style>
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .卡片容器 {
+            max-width: 820px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            padding: 32px;
+            border-top: 8px solid #d4af37;
+        }
+        h1 {
+            margin-top: 0;
+            color: #2c3e50;
+            text-align: center;
+            font-size: 28px;
+        }
+        .简介框 {
+            background: #fff9e6;
+            border-left: 5px solid #d4af37;
+            padding: 16px 20px;
+            border-radius: 8px;
+            color: #555;
+            line-height: 1.8;
+            margin-bottom: 24px;
+        }
+        .数列展示 {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 28px;
+        }
+        .数字球 {
+            background: #d4af37;
+            color: #fff;
+            font-weight: bold;
+            padding: 10px 18px;
+            border-radius: 25px;
+            font-size: 18px;
+            box-shadow: 0 3px 8px rgba(212, 175, 55, 0.3);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 15px;
+        }
+        th, td {
+            padding: 12px 14px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background-color: #f8f5eb;
+            color: #333;
+            font-weight: bold;
+        }
+        tr:hover {
+            background-color: #fcfaf2;
+        }
+        .底部总结 {
+            margin-top: 24px;
+            text-align: center;
+            color: #777;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="卡片容器">
+        <h1>✨ 斐波那契与黄金分割总结卡片 ✨</h1>
+        <div class="简介框">
+            <strong>什么是斐波那契数列？</strong><br>
+            从第 3 个数字开始，每个数字都等于它前面两个数字加起来的和。<br>
+            最神奇的地方在于：越往后算，相邻两个数字除出来的比值，就越接近大名鼎鼎的<strong>黄金分割比例（约等于 0.618034 和 1.618034）</strong>！
+        </div>
+
+        <h3 style="text-align:center; color:#444;">前 10 个斐波那契数字</h3>
+        <div class="数列展示">
+            <div class="数字球">1</div><div class="数字球">1</div><div class="数字球">2</div><div class="数字球">3</div><div class="数字球">5</div><div class="数字球">8</div><div class="数字球">13</div><div class="数字球">21</div><div class="数字球">34</div><div class="数字球">55</div>
+        </div>
+
+        <h3 style="text-align:center; color:#444;">相邻两个数的比值一览表</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>组别</th>
+                    <th>相邻两个数</th>
+                    <th>小数除以大数（逼近 0.618）</th>
+                    <th>大数除以小数（逼近 1.618）</th>
+                    <th>跟标准黄金分割差多少</th>
+                </tr>
+            </thead>
+            <tbody>
+                
+            <tr>
+                <td>第 1 组</td>
+                <td>1 与 1</td>
+                <td>1/1 = 1.000000</td>
+                <td>1/1 = 1.000000</td>
+                <td>0.381966</td>
+            </tr>
+            <tr>
+                <td>第 2 组</td>
+                <td>1 与 2</td>
+                <td>1/2 = 0.500000</td>
+                <td>2/1 = 2.000000</td>
+                <td>0.118034</td>
+            </tr>
+            <tr>
+                <td>第 3 组</td>
+                <td>2 与 3</td>
+                <td>2/3 = 0.666667</td>
+                <td>3/2 = 1.500000</td>
+                <td>0.048633</td>
+            </tr>
+            <tr>
+                <td>第 4 组</td>
+                <td>3 与 5</td>
+                <td>3/5 = 0.600000</td>
+                <td>5/3 = 1.666667</td>
+                <td>0.018034</td>
+            </tr>
+            <tr>
+                <td>第 5 组</td>
+                <td>5 与 8</td>
+                <td>5/8 = 0.625000</td>
+                <td>8/5 = 1.600000</td>
+                <td>0.006966</td>
+            </tr>
+            <tr>
+                <td>第 6 组</td>
+                <td>8 与 13</td>
+                <td>8/13 = 0.615385</td>
+                <td>13/8 = 1.625000</td>
+                <td>0.002649</td>
+            </tr>
+            <tr>
+                <td>第 7 组</td>
+                <td>13 与 21</td>
+                <td>13/21 = 0.619048</td>
+                <td>21/13 = 1.615385</td>
+                <td>0.001014</td>
+            </tr>
+            <tr>
+                <td>第 8 组</td>
+                <td>21 与 34</td>
+                <td>21/34 = 0.617647</td>
+                <td>34/21 = 1.619048</td>
+                <td>0.000387</td>
+            </tr>
+            <tr>
+                <td>第 9 组</td>
+                <td>34 与 55</td>
+                <td>34/55 = 0.618182</td>
+                <td>55/34 = 1.617647</td>
+                <td>0.000148</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div class="底部总结">
+            总结结论：到了第 9 组（34 和 55）时，比值已经是 0.618182，跟真正的黄金分割比例只差 0.000148 啦！
+        </div>
+    </div>
+</body>
+</html>

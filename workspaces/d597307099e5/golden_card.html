@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Golden Ratio & Fibonacci Summary Card</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.15);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top right, #1e293b, #0f172a);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 24px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 680px;
+      width: 100%;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+    .title {
+      margin: 0;
+      font-size: 1.5rem;
+      color: var(--accent);
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-box {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: var(--muted);
+    }
+    .fib-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .fib-item {
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .fib-item:hover, .fib-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      transform: translateY(-2px);
+    }
+    .fib-idx {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .fib-val {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .interactive-panel {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 12px;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+    .detail-text {
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    .highlight {
+      color: var(--accent);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div>
+        <h1 class="title">Fibonacci &amp; Golden Ratio (&phi;)</h1>
+        <p class="subtitle">First 10 Fibonacci Numbers &amp; Convergence Explorer</p>
+      </div>
+      <span class="badge">F[9] / F[8] &approx; 1.619048</span>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">F[9] / F[8] (34 / 21)</div>
+        <div class="stat-value">1.61904762</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Exact Golden Ratio (&phi;)</div>
+        <div class="stat-value">1.61803399</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Absolute Difference</div>
+        <div class="stat-value">1.01e-03</div>
+      </div>
+    </div>
+
+    <div class="section-title">Click a Fibonacci number or drag the slider to inspect ratio convergence:</div>
+    <div class="fib-grid" id="fibGrid"></div>
+
+    <div class="interactive-panel">
+      <div class="slider-row">
+        <label for="idxSlider">Index n:</label>
+        <input type="range" id="idxSlider" min="2" max="9" value="9" />
+        <span id="sliderLabel" class="highlight">n = 9</span>
+      </div>
+      <div class="detail-text" id="detailText"></div>
+    </div>
+  </div>
+
+  <script>
+    const fib = [0, 1, 1, 2, 3, 5, 8, 13, 21, 34];
+    const exactPhi = 1.618033988749895;
+    const fibGrid = document.getElementById('fibGrid');
+    const slider = document.getElementById('idxSlider');
+    const sliderLabel = document.getElementById('sliderLabel');
+    const detailText = document.getElementById('detailText');
+
+    function renderGrid(activeIndex) {
+      fibGrid.innerHTML = '';
+      fib.forEach((val, idx) => {
+        const div = document.createElement('div');
+        div.className = 'fib-item' + (idx === activeIndex ? ' active' : '');
+        div.innerHTML = `<div class="fib-idx">F[${idx}]</div><div class="fib-val">${val}</div>`;
+        div.onclick = () => {
+          const targetIdx = idx < 2 ? 2 : idx;
+          slider.value = targetIdx;
+          updateView(targetIdx);
+        };
+        fibGrid.appendChild(div);
+      });
+    }
+
+    function updateView(n) {
+      n = Number(n);
+      sliderLabel.textContent = `n = ${n}`;
+      const num = fib[n];
+      const den = fib[n - 1];
+      const r = num / den;
+      const err = Math.abs(r - exactPhi);
+      detailText.innerHTML = `
+        Ratio <span class="highlight">F[${n}] / F[${n-1}]</span> =
+        <span class="highlight">${num} / ${den}</span> =
+        <strong>${r.toFixed(10)}</strong><br/>
+        Distance from &phi; (${exactPhi.toFixed(10)}): <strong>${err.toExponential(4)}</strong>
+      `;
+      renderGrid(n);
+    }
+
+    slider.addEventListener('input', (e) => updateView(e.target.value));
+    updateView(9);
+  </script>
+</body>
+</html>
